@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scraper Orchestrator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            border-bottom: 2px solid #e0e0e0;
+            flex-wrap: wrap;
+        }
+
+        .tab-button {
+            padding: 12px 20px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .tab-button:hover {
+            color: #333;
+        }
+
+        .tab-button.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: #48bb78;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #38a169;
+        }
+
+        .btn-danger {
+            background: #f56565;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #e53e3e;
+        }
+
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #d0d0d0;
+        }
+
+        .scrapers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .scraper-card {
+            background: #f7fafc;
+            border-radius: 10px;
+            padding: 20px;
+            border: 1px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+
+        .scraper-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .scraper-name {
+            font-size: 18px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .scraper-description {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+
+        .config-section {
+            margin-bottom: 15px;
+        }
+
+        .config-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        input[type="number"],
+        input[type="text"],
+        input[type="email"],
+        input[type="url"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        input:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .card-actions button {
+            flex: 1;
+            padding: 8px 12px;
+            font-size: 12px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-top: 5px;
+        }
+
+        .status-success {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .status-error {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+
+        .status-pending {
+            background: #bee3f8;
+            color: #2c5282;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .spinner {
+            border: 4px solid #f0f0f0;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+
+        .error-message {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+
+        .success-message {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .info-box {
+            background: #bee3f8;
+            color: #2c5282;
+            padding: 20px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border-left: 4px solid #2c5282;
+        }
+
+        .info-box h3 {
+            margin-bottom: 10px;
+        }
+
+        .info-box p {
+            margin-bottom: 8px;
+            line-height: 1.6;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .configurations-list {
+            margin-top: 20px;
+        }
+
+        .config-item {
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .config-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .config-item-title {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .config-item-details {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .config-item-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .config-item-actions button {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 70%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #e0e0e0;
+            padding-bottom: 15px;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+
+        .modal-close:hover {
+            color: #333;
+        }
+
+        .output-display {
+            background: #f5f5f5;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            justify-content: flex-end;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 Scraper Orchestrator</h1>
+            <p>Manage and configure your scrapers</p>
+
+            <div class="tabs">
+                <button class="tab-button active" onclick="switchTab('home')">🏠 Home</button>
+                <button class="tab-button" onclick="switchTab('scrapers')">📦 Scrapers</button>
+                <button class="tab-button" onclick="switchTab('add-instance')">➕ Add Instance</button>
+                <button class="tab-button" onclick="switchTab('instances')">⚙️ Instances</button>
+            </div>
+        </header>
+
+        <div id="message-container"></div>
+
+        <!-- Home Tab -->
+        <div id="home" class="tab-content active">
+            <h2>Welcome to Scraper Orchestrator</h2>
+            <div class="info-box">
+                <h3>📖 Getting Started</h3>
+                <p><strong>Scraper Orchestrator</strong> is a flexible system for managing and scheduling web scrapers.
+                </p>
+                <p>Use the tabs above to:</p>
+                <ul style="margin-left: 20px; margin-top: 10px;">
+                    <li><strong>📦 Scrapers:</strong> View all available scrapers and refresh the list</li>
+                    <li><strong>➕ Add Instance:</strong> Create new scraper instances with custom configurations</li>
+                    <li><strong>⚙️ Instances:</strong> Manage your scraper instances and view their schedules</li>
+                </ul>
+            </div>
+
+            <h3 style="margin-top: 30px; margin-bottom: 15px;">Quick Stats</h3>
+            <div class="scrapers-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+                <div class="scraper-card">
+                    <div style="font-size: 24px; font-weight: bold; color: #667eea;" id="stats-scrapers">0</div>
+                    <div style="color: #666; margin-top: 5px;">Available Scrapers</div>
+                </div>
+                <div class="scraper-card">
+                    <div style="font-size: 24px; font-weight: bold; color: #48bb78;" id="stats-instances">0</div>
+                    <div style="color: #666; margin-top: 5px;">Configured Instances</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scrapers Tab -->
+        <div id="scrapers" class="tab-content">
+            <h2>Available Scrapers</h2>
+            <p style="color: #666; margin-bottom: 20px;">These are the scrapers available in your system. Click
+                "Refresh" to discover new scrapers.</p>
+
+            <button class="btn-primary" onclick="refreshScrapers()">🔄 Refresh Scrapers</button>
+
+            <div id="scrapers-container" class="loading" style="margin-top: 20px;">
+                <div class="spinner"></div>
+                <p>Loading scrapers...</p>
+            </div>
+        </div>
+
+        <!-- Add Instance Tab -->
+        <div id="add-instance" class="tab-content">
+            <h2>Add Scraper Instance</h2>
+            <p style="color: #666; margin-bottom: 20px;">Create a new instance of a scraper with custom configuration
+                and schedule.</p>
+
+            <div class="form-group">
+                <label for="scraper-select">Select Scraper:</label>
+                <select id="scraper-select" onchange="updateScraperConfig()">
+                    <option value="">-- Choose a scraper --</option>
+                </select>
+            </div>
+
+            <div id="scraper-config-form" style="display: none;">
+                <div id="config-fields"></div>
+
+                <div class="form-group">
+                    <label for="instance-interval">Interval (minutes):</label>
+                    <input type="number" id="instance-interval" value="60" min="1">
+                </div>
+
+                <button class="btn-success" onclick="addScraperInstance()">✓ Add Instance</button>
+            </div>
+        </div>
+
+        <!-- Instances Tab -->
+        <div id="instances" class="tab-content">
+            <h2>Scraper Instances</h2>
+            <p style="color: #666; margin-bottom: 20px;">Manage your configured scraper instances.</p>
+
+            <div id="instances-container" class="loading">
+                <div class="spinner"></div>
+                <p>Loading instances...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Output Modal -->
+    <div id="outputModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📄 Last Output</h2>
+                <button class="modal-close" onclick="closeModal('outputModal')">✕</button>
+            </div>
+            <div id="outputContent"></div>
+            <div class="modal-actions">
+                <button class="btn-primary" onclick="closeModal('outputModal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Instance Modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>✏️ Edit Instance</h2>
+                <button class="modal-close" onclick="closeModal('editModal')">✕</button>
+            </div>
+            <div id="editFormContent"></div>
+            <div class="modal-actions">
+                <button class="btn-primary" onclick="saveInstanceEdit()">✓ Save</button>
+                <button class="btn-secondary" onclick="closeModal('editModal')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let scrapers = [];
+        let schedules = {};
+        let currentScraperConfig = null;
+
+        // Format date to EU format (DD/MM/YYYY HH:MM:SS)
+        function formatDateEU(dateString) {
+            if (!dateString) return 'Never';
+            const date = new Date(dateString);
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const year = date.getFullYear();
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            const seconds = String(date.getSeconds()).padStart(2, '0');
+            return `${day}/${month}/${year} ${hours}:${minutes}:${seconds}`;
+        }
+
+        // Escape HTML special characters to prevent script injection
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return String(text).replace(/[&<>"']/g, m => map[m]);
+        }
+
+        // Tab switching
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+
+            // Load data for specific tabs
+            if (tabName === 'scrapers') {
+                loadScrapers();
+            } else if (tabName === 'add-instance') {
+                loadScrapersForSelect();
+            } else if (tabName === 'instances') {
+                loadInstances();
+            } else if (tabName === 'home') {
+                updateStats();
+            }
+        }
+
+        async function loadScrapers() {
+            try {
+                const response = await fetch('/api/scrapers');
+                scrapers = await response.json();
+                renderScrapers();
+            } catch (error) {
+                showError('Failed to load scrapers: ' + error.message);
+            }
+        }
+
+        async function loadScrapersForSelect() {
+            try {
+                const response = await fetch('/api/scrapers');
+                scrapers = await response.json();
+
+                const select = document.getElementById('scraper-select');
+                select.innerHTML = '<option value="">-- Choose a scraper --</option>';
+                scrapers.forEach(scraper => {
+                    const option = document.createElement('option');
+                    option.value = scraper.name;
+                    option.textContent = scraper.name;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                showError('Failed to load scrapers: ' + error.message);
+            }
+        }
+
+        async function loadSchedules() {
+            try {
+                const response = await fetch('/api/schedules');
+                schedules = await response.json();
+            } catch (error) {
+                console.error('Failed to load schedules:', error);
+            }
+        }
+
+        async function loadInstances() {
+            try {
+                await loadSchedules();
+                renderInstances();
+            } catch (error) {
+                showError('Failed to load instances: ' + error.message);
+            }
+        }
+
+        function renderScrapers() {
+            const container = document.getElementById('scrapers-container');
+
+            if (scrapers.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📭</div><p>No scrapers found. Add scraper files to /app/scrapers/</p></div>';
+                return;
+            }
+
+            container.className = 'scrapers-grid';
+            container.innerHTML = scrapers.map(scraper => `
+                <div class="scraper-card">
+                    <div class="scraper-name">${scraper.name}</div>
+                    <div class="scraper-description">${scraper.description}</div>
+                    
+                    <div style="margin-top: 15px; padding: 10px; background: white; border-radius: 5px; font-size: 12px;">
+                        <strong>Configuration Parameters:</strong>
+                        ${Object.keys(scraper.config_schema || {}).length > 0
+                    ? '<ul style="margin-left: 15px; margin-top: 5px;">' +
+                    Object.entries(scraper.config_schema || {}).map(([key, schema]) =>
+                        `<li>${key}: ${schema.type} (default: ${schema.default})</li>`
+                    ).join('') +
+                    '</ul>'
+                    : '<p style="color: #999;">No parameters</p>'
+                }
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderInstances() {
+            const container = document.getElementById('instances-container');
+
+            if (Object.keys(schedules).length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">⚙️</div><p>No instances configured yet. Go to "Add Instance" to create one.</p></div>';
+                return;
+            }
+
+            container.className = 'configurations-list';
+            container.innerHTML = Object.entries(schedules).map(([name, schedule]) => `
+                <div class="config-item">
+                    <div class="config-item-header">
+                        <div class="config-item-title">${name}</div>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <span class="status-badge ${schedule.enabled ? 'status-success' : 'status-error'}">
+                                ${schedule.enabled ? '✓ Enabled' : '✗ Disabled'}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="config-item-details">
+                        <div><strong>Interval:</strong> ${schedule.interval_minutes} minutes</div>
+                        <div><strong>Last Run:</strong> ${formatDateEU(schedule.last_run)}</div>
+                        <div><strong>Next Run:</strong> ${formatDateEU(schedule.next_run)}</div>
+                        ${Object.keys(schedule.config || {}).length > 0 ? `
+                            <div style="margin-top: 10px;">
+                                <strong>Configuration:</strong>
+                                <ul style="margin-left: 15px; margin-top: 5px;">
+                                    ${Object.entries(schedule.config).map(([key, value]) =>
+                `<li>${escapeHtml(key)}: ${escapeHtml(value)}</li>`
+            ).join('')}
+                                </ul>
+                            </div>
+                        ` : ''}
+                    </div>
+                    
+                    <div class="config-item-actions">
+                        <button class="btn-success" onclick="runInstance('${name}')">▶ Run Now</button>
+                        <button class="btn-primary" onclick="viewOutput('${name}')">📄 Output</button>
+                        <button class="btn-primary" onclick="editInstance('${name}')">✏️ Edit</button>
+                        <button class="btn-danger" onclick="deleteInstance('${name}')">🗑️ Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateScraperConfig() {
+            const scraperName = document.getElementById('scraper-select').value;
+            const form = document.getElementById('scraper-config-form');
+            const configFields = document.getElementById('config-fields');
+
+            if (!scraperName) {
+                form.style.display = 'none';
+                return;
+            }
+
+            const scraper = scrapers.find(s => s.name === scraperName);
+            currentScraperConfig = scraper;
+
+            configFields.innerHTML = Object.entries(scraper.config_schema || {}).map(([key, schema]) => `
+                <div class="form-group">
+                    <label for="config-${key}">${key}:</label>
+                    <input type="text" id="config-${key}" placeholder="${schema.default || ''}" value="${schema.default || ''}">
+                    <small style="color: #999;">${schema.description || ''}</small>
+                </div>
+            `).join('');
+
+            form.style.display = 'block';
+        }
+
+        async function addScraperInstance() {
+            const scraperName = document.getElementById('scraper-select').value;
+            const interval = parseInt(document.getElementById('instance-interval').value);
+
+            if (!scraperName) {
+                showError('Please select a scraper');
+                return;
+            }
+
+            const config = {};
+            if (currentScraperConfig && currentScraperConfig.config_schema) {
+                for (const key of Object.keys(currentScraperConfig.config_schema)) {
+                    const value = document.getElementById(`config-${key}`).value;
+                    if (value) config[key] = value;
+                }
+            }
+
+            try {
+                const response = await fetch(`/api/schedules/${scraperName}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ interval_minutes: interval, config })
+                });
+
+                if (response.ok) {
+                    showSuccess(`✓ Instance created for ${scraperName}`);
+                    document.getElementById('scraper-select').value = '';
+                    document.getElementById('scraper-config-form').style.display = 'none';
+                    await loadInstances();
+                } else {
+                    showError('Failed to create instance');
+                }
+            } catch (error) {
+                showError('Error creating instance: ' + error.message);
+            }
+        }
+
+        async function runInstance(scraperName) {
+            try {
+                const schedule = schedules[scraperName];
+                const response = await fetch(`/api/scrapers/${scraperName}/run`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ config: schedule.config })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showSuccess(`✓ ${scraperName} executed successfully`);
+                    await loadInstances();
+                } else {
+                    showError(`✗ ${scraperName} failed: ${result.error}`);
+                }
+            } catch (error) {
+                showError(`✗ Error running ${scraperName}: ${error.message}`);
+            }
+        }
+
+        async function deleteInstance(scraperName) {
+            if (!confirm(`Delete instance for ${scraperName}?`)) return;
+
+            try {
+                const response = await fetch(`/api/schedules/${scraperName}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    showSuccess(`✓ Instance deleted`);
+                    await loadInstances();
+                } else {
+                    showError('Failed to delete instance');
+                }
+            } catch (error) {
+                showError('Error deleting instance: ' + error.message);
+            }
+        }
+
+        async function viewOutput(scraperName) {
+            try {
+                const response = await fetch(`/api/scrapers/${scraperName}/output`);
+                const result = await response.json();
+
+                if (result.success) {
+                    const outputContent = document.getElementById('outputContent');
+                    outputContent.innerHTML = `
+                        <div>
+                            <p><strong>File:</strong> ${result.filename}</p>
+                            <div class="output-display">${JSON.stringify(result.data, null, 2)}</div>
+                        </div>
+                    `;
+                    document.getElementById('outputModal').classList.add('active');
+                } else {
+                    showError(`No output found for ${scraperName}`);
+                }
+            } catch (error) {
+                showError(`Error loading output: ${error.message}`);
+            }
+        }
+
+        function editInstance(scraperName) {
+            const schedule = schedules[scraperName];
+            const scraper = scrapers.find(s => s.name === scraperName);
+
+            if (!scraper) {
+                showError('Scraper not found');
+                return;
+            }
+
+            let formHTML = `
+                <div class="form-group">
+                    <label>Interval (minutes):</label>
+                    <input type="number" id="edit-interval" value="${schedule.interval_minutes}" min="1">
+                </div>
+            `;
+
+            if (scraper.config_schema) {
+                for (const [key, schema] of Object.entries(scraper.config_schema)) {
+                    const value = schedule.config[key] || schema.default || '';
+                    formHTML += `
+                        <div class="form-group">
+                            <label>${key}:</label>
+                            <input type="text" id="edit-config-${key}" value="${value}" placeholder="${schema.default || ''}">
+                        </div>
+                    `;
+                }
+            }
+
+            document.getElementById('editFormContent').innerHTML = formHTML;
+            document.getElementById('editModal').dataset.scraperName = scraperName;
+            document.getElementById('editModal').classList.add('active');
+        }
+
+        async function saveInstanceEdit() {
+            const scraperName = document.getElementById('editModal').dataset.scraperName;
+            const interval = parseInt(document.getElementById('edit-interval').value);
+            const scraper = scrapers.find(s => s.name === scraperName);
+            const config = {};
+
+            if (scraper && scraper.config_schema) {
+                for (const key of Object.keys(scraper.config_schema)) {
+                    const value = document.getElementById(`edit-config-${key}`).value;
+                    if (value) config[key] = value;
+                }
+            }
+
+            try {
+                const response = await fetch(`/api/schedules/${scraperName}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ interval_minutes: interval, config })
+                });
+
+                if (response.ok) {
+                    showSuccess(`✓ Instance updated for ${scraperName}`);
+                    closeModal('editModal');
+                    await loadInstances();
+                } else {
+                    showError('Failed to update instance');
+                }
+            } catch (error) {
+                showError('Error updating instance: ' + error.message);
+            }
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        async function refreshScrapers() {
+            try {
+                const response = await fetch('/api/refresh', { method: 'POST' });
+                const result = await response.json();
+
+                if (result.success) {
+                    showSuccess(`✓ Discovered ${result.scrapers.length} scrapers`);
+                    await loadScrapers();
+                } else {
+                    showError('Failed to refresh scrapers');
+                }
+            } catch (error) {
+                showError(`✗ Error refreshing scrapers: ${error.message}`);
+            }
+        }
+
+        async function updateStats() {
+            try {
+                const scrapersResponse = await fetch('/api/scrapers');
+                const scrapersData = await scrapersResponse.json();
+
+                const schedulesResponse = await fetch('/api/schedules');
+                const schedulesData = await schedulesResponse.json();
+
+                document.getElementById('stats-scrapers').textContent = scrapersData.length;
+                document.getElementById('stats-instances').textContent = Object.keys(schedulesData).length;
+            } catch (error) {
+                console.error('Failed to update stats:', error);
+            }
+        }
+
+        function showMessage(message, type) {
+            const container = document.getElementById('message-container');
+            const className = type === 'error' ? 'error-message' : 'success-message';
+            const div = document.createElement('div');
+            div.className = `message ${className}`;
+            div.textContent = message;
+            container.appendChild(div);
+
+            setTimeout(() => div.remove(), 5000);
+        }
+
+        function showError(message) {
+            showMessage(message, 'error');
+        }
+
+        function showSuccess(message) {
+            showMessage(message, 'success');
+        }
+
+        // Initial load
+        loadScrapers();
+        loadSchedules();
+        updateStats();
+    </script>
+</body>
+
+</html>

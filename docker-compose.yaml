@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  scraper-orchestrator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: scraper-orchestrator
+    ports:
+      - "5000:5000"
+    volumes:
+      # Mount scrapers directory for easy development
+      - ./app/scrapers:/app/scrapers
+      # Mount output directory to persist scraper results
+      - ./output:/app/output
+      # Mount config directory to persist schedules
+      - ./config:/app/config
+      # Mount git_repos directory for GitCommitScraper
+      - ./git_repos:/app/git_repos
+    environment:
+      - FLASK_ENV=production
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+
+volumes:
+  output:
+  config:

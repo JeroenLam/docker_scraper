@@ -1,0 +1,14 @@
+I want to make a scraper that is able to be easily extended by adding more scrapers (defined in python) in a folder. The scraper orchistration should be build in a docker container. The container should provide a web ui that can be used to see which scrapers are detected by the orcistrator and to configure how often they run, simmilar to a chron job.
+
+Reuirements for flexible scrapers:
+- Scrapers should be implemented from a Python base class
+- All scrapers should be put in a known folder (e.g. /app/scrapers/<scraper name>.py)
+- The baseclass should provide a standard interface with limited configurability such as output_path in the __init__.
+
+
+Requirements for the orchistrator:
+- The orchistrator should also be writen in Python
+- The orchistrator should be able to import all scrapers from the /app/scrapers folder automatically (or by pressing a refresh button from the web ui)
+- A user should be able to change the defaults arguments for a scraper (defined in the initialisation function of the scraper class)
+
+Provide an example dockerfile and docker-compose.yaml
